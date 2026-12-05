@@ -1,81 +1,50 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures/login.fixture');
 
 test.describe('Log In Page - Issue #54', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/login', {
-      waitUntil: 'domcontentloaded',
-    });
+  test.beforeEach(async ({ loginPage }) => {
+    await loginPage.goto();
   });
 
-  test('TC-LI-001: Login page loads with required controls', async ({ page }) => {
+  test('TC-LI-001: Login page loads with required controls', async ({ page, loginPage }) => {
     await expect(page).toHaveURL(/\/login/);
 
-    await expect(page.getByPlaceholder(/email/i)).toBeVisible();
-    await expect(page.getByPlaceholder(/password/i)).toBeVisible();
+    await expect(loginPage.heading).toBeVisible();
+    await expect(loginPage.emailField).toBeVisible();
+    await expect(loginPage.passwordField).toBeVisible();
 
-    await expect(
-      page
-        .getByRole('button', {
-          name: 'Log In',
-          exact: true,
-        })
-        .last()
-    ).toBeVisible();
+    await expect(loginPage.loginButton).toBeVisible();
+    await expect(loginPage.googleButton).toBeVisible();
+    await expect(loginPage.facebookButton).toBeVisible();
+    await expect(loginPage.linkedinButton).toBeVisible();
 
-    await expect(page.getByText(/forgot password/i)).toBeVisible();
-    await expect(page.getByText(/sign up/i)).toBeVisible();
+    await expect(loginPage.forgotPasswordButton).toBeVisible();
+    await expect(loginPage.signUpButton).toBeVisible();
   });
 
-  test('TC-LI-002: Blank email validation is displayed', async ({ page }) => {
-    const password = page.getByPlaceholder(/password/i);
+  test('TC-LI-002: Blank email validation is displayed', async ({ loginPage }) => {
+    await loginPage.passwordField.fill('TestPassword123!');
+    await loginPage.loginButton.click();
 
-    const loginButton = page
-      .getByRole('button', {
-        name: 'Log In',
-        exact: true,
-      })
-      .last();
-
-    await password.fill('TestPassword123!');
-    await loginButton.click();
-
-    await expect(
-      page.getByText(/email address is required/i)
-    ).toBeVisible();
+    await expect(loginPage.emailError).toBeVisible();
+    await expect(loginPage.emailError).toHaveText(/email address is required/i);
   });
 
-  test('TC-LI-003: Blank password validation is displayed', async ({ page }) => {
-    const email = page.getByPlaceholder(/email/i);
+  test('TC-LI-003: Blank password validation is displayed', async ({ loginPage }) => {
+    await loginPage.emailField.fill('qa-test@example.com');
+    await loginPage.loginButton.click();
 
-    const loginButton = page
-      .getByRole('button', {
-        name: 'Log In',
-        exact: true,
-      })
-      .last();
-
-    await email.fill('qa-test@example.com');
-    await loginButton.click();
-
-    await expect(
-      page.getByText(/password is required/i)
-    ).toBeVisible();
+    await expect(loginPage.passwordError).toBeVisible();
+    await expect(loginPage.passwordError).toHaveText(/password is required/i);
   });
 
-  test('TC-LI-004: Password is masked by default', async ({ page }) => {
-    const password = page.getByPlaceholder(/password/i);
-
-    await expect(password).toHaveAttribute('type', 'password');
+  test('TC-LI-004: Password is masked by default', async ({ loginPage }) => {
+    await expect(loginPage.passwordField).toHaveAttribute('type', 'password');
   });
 
-  test('TC-LI-005: Password visibility toggle preserves entered value', async ({
-    page,
-  }) => {
-    const password = page.getByPlaceholder('Password');
+  test('TC-LI-005: Password visibility toggle preserves entered value', async ({ loginPage }) => {
+    const password = loginPage.passwordField;
 
-    const visibilityToggle = password.locator(
-      'xpath=following-sibling::button'
-    );
+    const visibilityToggle = loginPage.passwordToggle;
 
     await password.fill('TestPassword123!');
 
@@ -98,26 +67,27 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-006: Forgot Password link navigates correctly', async ({
     page,
+    loginPage,
   }) => {
-    await page.getByText(/forgot password/i).click();
+    await loginPage.forgotPasswordButton.click();
 
     await expect(page).toHaveURL(/\/forgot-password/);
   });
 
-  test('TC-LI-007: Sign Up link navigates correctly', async ({ page }) => {
-    await page.getByText(/sign up/i).last().click();
+  test('TC-LI-007: Sign Up link navigates correctly', async ({ page, loginPage }) => {
+    await loginPage.signUpButton.click();
 
     await expect(page).toHaveURL(/\/signup/);
   });
 
   test('TC-LI-008: Refresh clears unsubmitted login values', async ({
     page,
+    loginPage,
   }) => {
-    const email = page.getByPlaceholder(/email/i);
-    const password = page.getByPlaceholder(/password/i);
+    const email = loginPage.emailField;
+    const password = loginPage.passwordField;
 
-    await email.fill('qa-test@example.com');
-    await password.fill('TestPassword123!');
+    await loginPage.fillCredentials('qa-test@example.com', 'TestPassword123!');
 
     await page.reload({
       waitUntil: 'domcontentloaded',
@@ -129,24 +99,18 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-009: Login form supports correct keyboard focus order', async ({
     page,
+    loginPage,
   }) => {
-    const email = page.getByPlaceholder(/email/i);
-    const password = page.getByPlaceholder(/password/i);
+    const email = loginPage.emailField;
+    const password = loginPage.passwordField;
 
-    const visibilityToggle = password.locator(
-      'xpath=following-sibling::button'
-    );
+    const visibilityToggle = loginPage.passwordToggle;
 
-    const forgotPassword = page.getByText(/forgot password/i);
+    const forgotPassword = loginPage.forgotPasswordButton;
 
-    const loginButton = page
-      .getByRole('button', {
-        name: 'Log In',
-        exact: true,
-      })
-      .last();
+    const loginButton = loginPage.loginButton;
 
-    const signUp = page.getByText(/sign up/i).last();
+    const signUp = loginPage.signUpButton;
 
     // Start from the email field.
     await email.focus();
@@ -175,16 +139,10 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-010: Invalid login shows generic error, retains email, and clears password', async ({
     page,
+    loginPage,
   }, testInfo) => {
-    const email = page.getByPlaceholder(/email/i);
-    const password = page.getByPlaceholder(/password/i);
-
-    const loginButton = page
-      .getByRole('button', {
-        name: 'Log In',
-        exact: true,
-      })
-      .last();
+    const email = loginPage.emailField;
+    const password = loginPage.passwordField;
 
     // Generate a unique invalid email for each project execution.
     // This prevents backend lockout state from one browser
@@ -197,16 +155,10 @@ test.describe('Log In Page - Issue #54', () => {
     const testEmail =
       `qa-invalid-${projectName}-${Date.now()}@example.com`;
 
-    await email.fill(testEmail);
-    await password.fill('WrongPassword123!');
+    await loginPage.login(testEmail, 'WrongPassword123!');
 
-    await loginButton.click();
-
-    await expect(
-      page.getByText('Invalid email or password.', {
-        exact: true,
-      })
-    ).toBeVisible();
+    await expect(loginPage.loginError).toBeVisible();
+    await expect(loginPage.loginError).toHaveText('Invalid email or password.');
 
     // User should remain on login page.
     await expect(page).toHaveURL(/\/login/);
@@ -220,6 +172,7 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-011: Valid credentials log in successfully and redirect user', async ({
     page,
+    loginPage,
   }) => {
     const email = process.env.SAAYAM_EMAIL;
     const passwordValue = process.env.SAAYAM_PASSWORD;
@@ -229,20 +182,7 @@ test.describe('Log In Page - Issue #54', () => {
       'SAAYAM_EMAIL and SAAYAM_PASSWORD are required for successful login test'
     );
 
-    const emailInput = page.getByPlaceholder(/email/i);
-    const passwordInput = page.getByPlaceholder(/password/i);
-
-    const loginButton = page
-      .getByRole('button', {
-        name: 'Log In',
-        exact: true,
-      })
-      .last();
-
-    await emailInput.fill(email);
-    await passwordInput.fill(passwordValue);
-
-    await loginButton.click();
+    await loginPage.login(email, passwordValue);
 
     // Functional login validation.
     // Allow sufficient time for backend authentication and redirect.
@@ -253,6 +193,7 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-012: Login page renders correctly across required viewport widths', async ({
     page,
+    loginPage,
   }) => {
     const viewportWidths = [320, 768, 1024, 1440];
 
@@ -262,19 +203,12 @@ test.describe('Log In Page - Issue #54', () => {
         height: 900,
       });
 
-      await page.goto('/login', {
-        waitUntil: 'domcontentloaded',
-      });
+      await loginPage.goto();
 
-      const email = page.getByPlaceholder(/email/i);
-      const password = page.getByPlaceholder(/password/i);
+      const email = loginPage.emailField;
+      const password = loginPage.passwordField;
 
-      const loginButton = page
-        .getByRole('button', {
-          name: 'Log In',
-          exact: true,
-        })
-        .last();
+      const loginButton = loginPage.loginButton;
 
       await expect(email).toBeVisible();
       await expect(password).toBeVisible();
@@ -298,8 +232,8 @@ test.describe('Log In Page - Issue #54', () => {
         email,
         password,
         loginButton,
-        page.getByText(/forgot password/i),
-        page.getByText(/sign up/i).last(),
+        loginPage.forgotPasswordButton,
+        loginPage.signUpButton,
       ];
 
       for (const control of controls) {
