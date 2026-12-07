@@ -25,7 +25,6 @@ test.describe('Log In Page - Issue #54', () => {
     await loginPage.passwordField.fill('TestPassword123!');
     await loginPage.loginButton.click();
 
-    await expect(loginPage.emailError).toBeVisible();
     await expect(loginPage.emailError).toHaveText(/email address is required/i);
   });
 
@@ -33,7 +32,6 @@ test.describe('Log In Page - Issue #54', () => {
     await loginPage.emailField.fill('qa-test@example.com');
     await loginPage.loginButton.click();
 
-    await expect(loginPage.passwordError).toBeVisible();
     await expect(loginPage.passwordError).toHaveText(/password is required/i);
   });
 
@@ -42,132 +40,100 @@ test.describe('Log In Page - Issue #54', () => {
   });
 
   test('TC-LI-005: Password visibility toggle preserves entered value', async ({ loginPage }) => {
-    const password = loginPage.passwordField;
-
-    const visibilityToggle = loginPage.passwordToggle;
-
-    await password.fill('TestPassword123!');
+    await loginPage.passwordField.fill('TestPassword123!');
 
     // Password should be masked by default.
-    await expect(password).toHaveAttribute('type', 'password');
-    await expect(password).toHaveValue('TestPassword123!');
+    await expect(loginPage.passwordField).toHaveAttribute('type', 'password');
+    await expect(loginPage.passwordField).toHaveValue('TestPassword123!');
 
     // Show password.
-    await visibilityToggle.click();
+    await loginPage.passwordToggle.click();
 
-    await expect(password).toHaveAttribute('type', 'text');
-    await expect(password).toHaveValue('TestPassword123!');
+    await expect(loginPage.passwordField).toHaveAttribute('type', 'text');
+    await expect(loginPage.passwordField).toHaveValue('TestPassword123!');
 
     // Hide password again.
-    await visibilityToggle.click();
+    await loginPage.passwordToggle.click();
 
-    await expect(password).toHaveAttribute('type', 'password');
-    await expect(password).toHaveValue('TestPassword123!');
+    await expect(loginPage.passwordField).toHaveAttribute('type', 'password');
+    await expect(loginPage.passwordField).toHaveValue('TestPassword123!');
   });
 
-  test('TC-LI-006: Forgot Password link navigates correctly', async ({
-    page,
-    loginPage,
-  }) => {
+  test('TC-LI-006: Forgot Password button navigates correctly', async ({ page, loginPage }) => {
     await loginPage.forgotPasswordButton.click();
 
     await expect(page).toHaveURL(/\/forgot-password/);
   });
 
-  test('TC-LI-007: Sign Up link navigates correctly', async ({ page, loginPage }) => {
+  test('TC-LI-007: Sign Up button navigates correctly', async ({ page, loginPage }) => {
     await loginPage.signUpButton.click();
 
     await expect(page).toHaveURL(/\/signup/);
   });
 
-  test('TC-LI-008: Refresh clears unsubmitted login values', async ({
-    page,
-    loginPage,
-  }) => {
-    const email = loginPage.emailField;
-    const password = loginPage.passwordField;
-
+  test('TC-LI-008: Refresh clears unsubmitted login values', async ({ page, loginPage }) => {
     await loginPage.fillCredentials('qa-test@example.com', 'TestPassword123!');
 
     await page.reload({
       waitUntil: 'domcontentloaded',
     });
 
-    await expect(email).toHaveValue('');
-    await expect(password).toHaveValue('');
+    await expect(loginPage.emailField).toHaveValue('');
+    await expect(loginPage.passwordField).toHaveValue('');
   });
 
   test('TC-LI-009: Login form supports correct keyboard focus order', async ({
     page,
     loginPage,
   }) => {
-    const email = loginPage.emailField;
-    const password = loginPage.passwordField;
-
-    const visibilityToggle = loginPage.passwordToggle;
-
-    const forgotPassword = loginPage.forgotPasswordButton;
-
-    const loginButton = loginPage.loginButton;
-
-    const signUp = loginPage.signUpButton;
-
     // Start from the email field.
-    await email.focus();
-    await expect(email).toBeFocused();
+    await loginPage.emailField.focus();
+    await expect(loginPage.emailField).toBeFocused();
 
     // Email -> Password
     await page.keyboard.press('Tab');
-    await expect(password).toBeFocused();
+    await expect(loginPage.passwordField).toBeFocused();
 
     // Password -> Password visibility toggle
     await page.keyboard.press('Tab');
-    await expect(visibilityToggle).toBeFocused();
+    await expect(loginPage.passwordToggle).toBeFocused();
 
     // Visibility toggle -> Forgot Password
     await page.keyboard.press('Tab');
-    await expect(forgotPassword).toBeFocused();
+    await expect(loginPage.forgotPasswordButton).toBeFocused();
 
     // Forgot Password -> Log In
     await page.keyboard.press('Tab');
-    await expect(loginButton).toBeFocused();
+    await expect(loginPage.loginButton).toBeFocused();
 
     // Log In -> Sign Up
     await page.keyboard.press('Tab');
-    await expect(signUp).toBeFocused();
+    await expect(loginPage.signUpButton).toBeFocused();
   });
 
   test('TC-LI-010: Invalid login shows generic error, retains email, and clears password', async ({
     page,
     loginPage,
   }, testInfo) => {
-    const email = loginPage.emailField;
-    const password = loginPage.passwordField;
-
     // Generate a unique invalid email for each project execution.
     // This prevents backend lockout state from one browser
     // affecting another browser.
-    const projectName = testInfo.project.name.replace(
-      /[^a-z0-9]/gi,
-      '-'
-    );
+    const projectName = testInfo.project.name.replace(/[^a-z0-9]/gi, '-');
 
-    const testEmail =
-      `qa-invalid-${projectName}-${Date.now()}@example.com`;
+    const testEmail = `qa-invalid-${projectName}-${Date.now()}@example.com`;
 
     await loginPage.login(testEmail, 'WrongPassword123!');
 
-    await expect(loginPage.loginError).toBeVisible();
     await expect(loginPage.loginError).toHaveText('Invalid email or password.');
 
     // User should remain on login page.
     await expect(page).toHaveURL(/\/login/);
 
     // Email should remain populated.
-    await expect(email).toHaveValue(testEmail);
+    await expect(loginPage.emailField).toHaveValue(testEmail);
 
     // Password should be cleared.
-    await expect(password).toHaveValue('');
+    await expect(loginPage.passwordField).toHaveValue('');
   });
 
   test('TC-LI-011: Valid credentials log in successfully and redirect user', async ({
@@ -198,62 +164,50 @@ test.describe('Log In Page - Issue #54', () => {
     const viewportWidths = [320, 768, 1024, 1440];
 
     for (const width of viewportWidths) {
-      await page.setViewportSize({
-        width,
-        height: 900,
+      await test.step(`Check layout at ${width}px`, async () => {
+        await page.setViewportSize({
+          width,
+          height: 900,
+        });
+
+        await loginPage.goto();
+
+        await expect(loginPage.emailField).toBeVisible();
+        await expect(loginPage.passwordField).toBeVisible();
+        await expect(loginPage.loginButton).toBeVisible();
+
+        // Verify the page does not introduce horizontal scrolling.
+        const hasHorizontalScroll = await page.evaluate(() => {
+          return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+        });
+
+        expect(
+          hasHorizontalScroll,
+          `Horizontal scrolling detected at ${width}px viewport`
+        ).toBeFalsy();
+
+        // Verify important login controls remain inside the viewport.
+        const controls = [
+          loginPage.emailField,
+          loginPage.passwordField,
+          loginPage.loginButton,
+          loginPage.forgotPasswordButton,
+          loginPage.signUpButton,
+        ];
+
+        for (const control of controls) {
+          const box = await control.boundingBox();
+
+          expect(box, `Control was not rendered at ${width}px viewport`).not.toBeNull();
+
+          expect(box.x, `Control extends beyond left side at ${width}px`).toBeGreaterThanOrEqual(0);
+
+          expect(
+            box.x + box.width,
+            `Control extends beyond right side at ${width}px`
+          ).toBeLessThanOrEqual(width);
+        }
       });
-
-      await loginPage.goto();
-
-      const email = loginPage.emailField;
-      const password = loginPage.passwordField;
-
-      const loginButton = loginPage.loginButton;
-
-      await expect(email).toBeVisible();
-      await expect(password).toBeVisible();
-      await expect(loginButton).toBeVisible();
-
-      // Verify the page does not introduce horizontal scrolling.
-      const hasHorizontalScroll = await page.evaluate(() => {
-        return (
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth
-        );
-      });
-
-      expect(
-        hasHorizontalScroll,
-        `Horizontal scrolling detected at ${width}px viewport`
-      ).toBeFalsy();
-
-      // Verify important login controls remain inside the viewport.
-      const controls = [
-        email,
-        password,
-        loginButton,
-        loginPage.forgotPasswordButton,
-        loginPage.signUpButton,
-      ];
-
-      for (const control of controls) {
-        const box = await control.boundingBox();
-
-        expect(
-          box,
-          `Control was not rendered at ${width}px viewport`
-        ).not.toBeNull();
-
-        expect(
-          box.x,
-          `Control extends beyond left side at ${width}px`
-        ).toBeGreaterThanOrEqual(0);
-
-        expect(
-          box.x + box.width,
-          `Control extends beyond right side at ${width}px`
-        ).toBeLessThanOrEqual(width);
-      }
     }
   });
 });

@@ -1,11 +1,12 @@
 class LoginPage {
   constructor(page) {
     this.page = page;
-    this.heading = page.getByRole('heading', { level: 1, name: /^log in$/i });
-    const panel = this.heading.locator('..');
-    this.emailField = page.locator('#email');
-    this.passwordField = page.locator('#password');
-    this.passwordToggle = this.passwordField.locator('xpath=following-sibling::button');
+    const panel = page.getByRole('main');
+    this.heading = panel.getByRole('heading', { level: 1, name: /^log in$/i });
+    this.emailField = panel.getByLabel('Email', { exact: true });
+    this.passwordField = panel.getByLabel('Password', { exact: true });
+    // The visibility toggle is the only unnamed button in the Login panel.
+    this.passwordToggle = panel.getByRole('button', { name: '', exact: true });
     this.loginButton = panel.getByRole('button', { name: 'Log In', exact: true });
     this.forgotPasswordButton = panel.getByRole('button', { name: /^forgot password/i });
     this.signUpButton = panel.getByRole('button', { name: /^sign up$/i });
@@ -13,10 +14,10 @@ class LoginPage {
     this.facebookButton = panel.getByRole('button', { name: 'Facebook', exact: true });
     this.linkedinButton = panel.getByRole('button', { name: 'LinkedIn', exact: true });
 
-    this.emailError = this.emailField.locator('xpath=following-sibling::p');
-    this.passwordError = this.passwordField.locator('xpath=../following-sibling::p');
-    this.loginError = this.loginButton.locator('xpath=following-sibling::*[1][self::p]');
-    this.authAlert = panel.getByRole('alert');
+    // The app renders errors as plain paragraphs without alert roles or test IDs.
+    this.emailError = panel.getByText(/^email address is required/i).filter({ visible: true });
+    this.passwordError = panel.getByText(/^password is required/i).filter({ visible: true });
+    this.loginError = panel.getByText(/^invalid email or password/i).filter({ visible: true });
   }
 
   async goto() {
