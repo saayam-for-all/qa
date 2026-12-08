@@ -156,51 +156,72 @@ test.describe('Log In Page - Issue #54', () => {
       timeout: 15000,
     });
   });
+});
 
+test.describe('TC-LI-012: Login viewport layout', () => {
   for (const width of [320, 768, 1024, 1440]) {
-    test(`TC-LI-012: Login page renders correctly at ${width}px`, async ({ page, loginPage }) => {
-      await page.setViewportSize({
-        width,
-        height: 900,
+    test.describe(`Desktop at ${width}px`, () => {
+      test.skip(
+        ({ isMobile }) => isMobile,
+        'Fixed viewport widths apply to desktop projects only.'
+      );
+      test.use({ viewport: { width, height: 900 } });
+
+      test(`renders correctly at ${width}px`, async ({ page, loginPage }) => {
+        await loginPage.goto();
+        await checkLoginLayout(page, loginPage, width);
       });
-
-      await loginPage.goto();
-
-      await expect(loginPage.emailField).toBeVisible();
-      await expect(loginPage.passwordField).toBeVisible();
-      await expect(loginPage.loginButton).toBeVisible();
-
-      // Verify the page does not introduce horizontal scrolling.
-      const hasHorizontalScroll = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > document.documentElement.clientWidth;
-      });
-
-      expect(
-        hasHorizontalScroll,
-        `Horizontal scrolling detected at ${width}px viewport`
-      ).toBeFalsy();
-
-      // Verify important login controls remain inside the viewport.
-      const controls = [
-        loginPage.emailField,
-        loginPage.passwordField,
-        loginPage.loginButton,
-        loginPage.forgotPasswordButton,
-        loginPage.signUpButton,
-      ];
-
-      for (const control of controls) {
-        const box = await control.boundingBox();
-
-        expect(box, `Control was not rendered at ${width}px viewport`).not.toBeNull();
-
-        expect(box.x, `Control extends beyond left side at ${width}px`).toBeGreaterThanOrEqual(0);
-
-        expect(
-          box.x + box.width,
-          `Control extends beyond right side at ${width}px`
-        ).toBeLessThanOrEqual(width);
-      }
     });
   }
+
+  test.describe('Mobile device viewport', () => {
+    test.skip(
+      ({ isMobile }) => !isMobile,
+      'The configured device viewport applies to mobile projects only.'
+    );
+
+    test('renders correctly at the configured device width', async ({
+      page,
+      loginPage,
+      viewport,
+    }) => {
+      await loginPage.goto();
+      await checkLoginLayout(page, loginPage, viewport.width);
+    });
+  });
 });
+
+async function checkLoginLayout(page, loginPage, width) {
+  await expect(loginPage.emailField).toBeVisible();
+  await expect(loginPage.passwordField).toBeVisible();
+  await expect(loginPage.loginButton).toBeVisible();
+
+  // Verify the page does not introduce horizontal scrolling.
+  const hasHorizontalScroll = await page.evaluate(() => {
+    return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+  });
+
+  expect(hasHorizontalScroll, `Horizontal scrolling detected at ${width}px viewport`).toBeFalsy();
+
+  // Verify important login controls remain inside the viewport.
+  const controls = [
+    loginPage.emailField,
+    loginPage.passwordField,
+    loginPage.loginButton,
+    loginPage.forgotPasswordButton,
+    loginPage.signUpButton,
+  ];
+
+  for (const control of controls) {
+    const box = await control.boundingBox();
+
+    expect(box, `Control was not rendered at ${width}px viewport`).not.toBeNull();
+
+    expect(box.x, `Control extends beyond left side at ${width}px`).toBeGreaterThanOrEqual(0);
+
+    expect(
+      box.x + box.width,
+      `Control extends beyond right side at ${width}px`
+    ).toBeLessThanOrEqual(width);
+  }
+}
