@@ -27,6 +27,12 @@ module.exports = defineConfig({
 
   projects: [
     {
+      name: 'setup',
+      testMatch: '**/setup/auth.setup.js',
+      use: { ...devices['Desktop Chrome'], trace: 'off' },
+    },
+
+    {
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
