@@ -59,6 +59,48 @@ test.describe('Log In Page - Issue #54', () => {
     await expect(loginPage.passwordField).toHaveValue('TestPassword123!');
   });
 
+  test('TC-LI-013: Password toggle announces its action and keeps keyboard focus', async ({
+    page,
+    loginPage,
+  }) => {
+    const toggle = loginPage.passwordToggle;
+    const password = loginPage.passwordField;
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.loginSubmitCount = '0';
+      document.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const root = document.documentElement;
+        root.dataset.loginSubmitCount = String(Number(root.dataset.loginSubmitCount) + 1);
+      }, true);
+    });
+
+    await password.fill('TestPassword123!');
+    await password.focus();
+    await page.keyboard.press('Tab');
+    await expect(toggle).toBeFocused();
+
+    // Remove after the fix is deployed to QA.
+    test.fail(true, 'https://github.com/saayam-for-all/webapp/issues/2066');
+
+    await expect.soft(toggle).toHaveAccessibleName('Show password', { timeout: 1000 });
+    await expect.soft(password).toHaveAttribute('type', 'password');
+
+    await page.keyboard.press('Enter');
+    await expect.soft(toggle).toBeFocused();
+    await expect.soft(toggle).toHaveAccessibleName('Hide password', { timeout: 1000 });
+    await expect.soft(password).toHaveAttribute('type', 'text');
+
+    await page.keyboard.press('Space');
+    await expect.soft(toggle).toBeFocused();
+    await expect.soft(toggle).toHaveAccessibleName('Show password', { timeout: 1000 });
+    await expect.soft(password).toHaveAttribute('type', 'password');
+    await expect.soft(password).toHaveValue('TestPassword123!');
+    await expect.soft(toggle).toHaveAttribute('type', 'button', { timeout: 1000 });
+    await expect(page.locator('html')).toHaveAttribute('data-login-submit-count', '0');
+    await expect(page).toHaveURL((url) => url.pathname === '/login');
+  });
+
   test('TC-LI-006: Forgot Password button navigates correctly', async ({ page, loginPage }) => {
     await loginPage.forgotPasswordButton.click();
 
@@ -143,17 +185,18 @@ test.describe('Log In Page - Issue #54', () => {
     const email = process.env.SAAYAM_EMAIL;
     const passwordValue = process.env.SAAYAM_PASSWORD;
 
-    test.skip(
-      !email || !passwordValue,
-      'SAAYAM_EMAIL and SAAYAM_PASSWORD are required for successful login test'
-    );
+    if (!email || !passwordValue) {
+      const message = 'SAAYAM_EMAIL and SAAYAM_PASSWORD are required for successful login test';
+      if (process.env.CI) {
+        throw new Error(message);
+      }
+      test.skip(true, message);
+    }
 
     await loginPage.login(email, passwordValue);
 
-    // Functional login validation.
-    // Allow sufficient time for backend authentication and redirect.
-    await expect(page).not.toHaveURL(/\/login/, {
-      timeout: 15000,
+    await expect(page).toHaveURL((url) => url.pathname === '/dashboard', {
+      timeout: 45000,
     });
   });
 });

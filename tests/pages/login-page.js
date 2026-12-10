@@ -5,10 +5,7 @@ class LoginPage {
     this.heading = panel.getByRole('heading', { level: 1, name: /^log in$/i });
     this.emailField = panel.getByLabel('Email', { exact: true });
     this.passwordField = panel.getByLabel('Password', { exact: true });
-    // Scope the unnamed toggle to the password field wrapper until it has an accessible name.
-    this.passwordToggle = panel
-      .locator('div:has(> #password)')
-      .getByRole('button', { name: '', exact: true });
+    this.passwordToggle = panel.locator('div:has(> #password)').getByRole('button');
     this.loginButton = panel.getByRole('button', { name: 'Log In', exact: true });
     this.forgotPasswordButton = panel.getByRole('button', { name: /^forgot password/i });
     this.signUpButton = panel.getByRole('button', { name: /^sign up$/i });
