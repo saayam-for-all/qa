@@ -20,6 +20,7 @@ module.exports = defineConfig({
 
   use: {
     baseURL: 'https://test-saayam.netlify.app',
+    locale: 'en-US',
     trace: 'on-first-retry',
     navigationTimeout: 60000,
     actionTimeout: 15000,
