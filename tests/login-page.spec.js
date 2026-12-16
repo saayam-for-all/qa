@@ -80,9 +80,6 @@ test.describe('Log In Page - Issue #54', () => {
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
 
-    // Remove after the fix is deployed to QA.
-    test.fail(true, 'https://github.com/saayam-for-all/webapp/issues/2066');
-
     await expect.soft(toggle).toHaveAccessibleName('Show password', { timeout: 1000 });
     await expect.soft(password).toHaveAttribute('type', 'password');
 
