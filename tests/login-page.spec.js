@@ -175,7 +175,7 @@ test.describe('Log In Page - Issue #54', () => {
 
   test('TC-LI-010: Invalid login shows generic error, retains email, and clears password', async ({
     page,
-  }, testInfo) => {
+  }) => {
     const email = page.getByPlaceholder(/email/i);
     const password = page.getByPlaceholder(/password/i);
 
@@ -186,16 +186,29 @@ test.describe('Log In Page - Issue #54', () => {
       })
       .last();
 
-    // Generate a unique invalid email for each project execution.
-    // This prevents backend lockout state from one browser
-    // affecting another browser.
-    const projectName = testInfo.project.name.replace(
-      /[^a-z0-9]/gi,
-      '-'
-    );
+    const testEmail = 'qa-invalid@example.com';
+    let loginMockUsed = false;
 
-    const testEmail =
-      `qa-invalid-${projectName}-${Date.now()}@example.com`;
+    // Cognito shares one URL across operations. Only mock the sign-in POST.
+    await page.route('https://cognito-idp.*.amazonaws.com/**', async (route) => {
+      const request = route.request();
+      const operation = request.headers()['x-amz-target'];
+      if (
+        request.method() !== 'POST' ||
+        operation !== 'AWSCognitoIdentityProviderService.InitiateAuth'
+      ) {
+        return route.fallback();
+      }
+
+      loginMockUsed = true;
+      await route.fulfill({
+        status: 401,
+        json: {
+          __type: 'NotAuthorizedException',
+          message: 'Incorrect username or password.',
+        },
+      });
+    });
 
     await email.fill(testEmail);
     await password.fill('WrongPassword123!');
@@ -207,6 +220,7 @@ test.describe('Log In Page - Issue #54', () => {
         exact: true,
       })
     ).toBeVisible();
+    expect(loginMockUsed, 'Expected the mocked 401 for sign-in').toBe(true);
 
     // User should remain on login page.
     await expect(page).toHaveURL(/\/login/);
